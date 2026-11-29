@@ -32,12 +32,23 @@ node scripts/screener.mjs     # membuat data/screener.json
 npx --yes serve . -l 4173     # lalu buka http://localhost:4173
 ```
 
-## Online-kan (GitHub Pages)
+## Online-kan
 
-1. Push repo ke GitHub.
-2. Repo → **Settings → Pages** → Source: **Deploy from a branch** → Branch: `main` → Folder: `/ (root)` → **Save**.
-3. Repo → **Actions** → pilih **XStarZG Instrument Screener** → **Run workflow** (mengisi data pertama).
-4. Buka `https://USERNAME.github.io/xstarzg-instrument/`.
+Halaman ini murni statis (HTML + JSON), jadi bisa dilayani dari project Pages XStarZG yang sudah ada — **tidak perlu host atau domain baru**. Rujukan domain tidak ditanam di file mana pun: `index.html` memakai path relatif `data/screener.json`, sehingga pindah host tidak mengubah kode.
+
+1. Salin `index.html` + `data/screener.json` ke folder publik project Pages tersebut (mis. `public/instrument/`).
+2. Aktifkan sumber deploy statis yang sudah dipakai project itu, lalu jalankan workflow **XStarZG Instrument Screener** sekali untuk mengisi data pertama.
+3. Buka alamat kanonik project disusul path folder tadi (mis. `/instrument/`).
+
+Domain kanonik tetap satu — ikuti aturan proyek (rujukan domain hanya di `public/index.html`, `public/sitemap.xml`, `public/robots.txt`, `tests/startup-and-seo.test.mjs`). Jangan menambah host kedua di repo ini.
+
+## Kuota
+
+| Bagian | Request |
+| --- | --- |
+| `index.html` (browser) | 0 ke `/api/*`. 1 file statis / 60 detik, hanya saat tab terlihat, tanpa cache-buster |
+| `scripts/screener.mjs` (Actions) | 61 request/run ke feed publik Binance, 0 ke Cloudflare |
+| Per hari | ±5.856 request ke Binance, 0 ke `/api/*` |
 
 ## Notifikasi Telegram (opsional)
 

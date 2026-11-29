@@ -106,9 +106,16 @@
   </table>
 </main>
 <script>
+  // Kuota: 0 request ke /api/*. Satu-satunya fetch adalah file statis
+  // data/screener.json (dilayani CDN, paket Free = statis unlimited).
+  // Polling rutin: 1 request / 60 detik, hanya saat tab terlihat (document.hidden guard),
+  // tanpa cache-buster dan tanpa cache:'no-store'.
+  // Estimasi terburuk: 1 tab aktif 8 jam/hari = 480 request/hari (statis).
+  const REFRESH_MS = 60000;
   let rows = [];
   let sortKey = 'score';
   let sortDir = -1;
+  let loading = false;
 
   const fmt = (n, d = 2) => Number(n).toLocaleString('en-US', { maximumFractionDigits: d });
   const money = (n) => {
@@ -119,8 +126,10 @@
   };
 
   async function load() {
+    if (loading || document.hidden) return;
+    loading = true;
     try {
-      const res = await fetch('data/screener.json?t=' + Date.now(), { cache: 'no-store' });
+      const res = await fetch('data/screener.json', { cache: 'no-cache' });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
       rows = Array.isArray(data.rows) ? data.rows : [];
@@ -130,8 +139,11 @@
         ' • ' + rows.length + ' instrumen';
       render();
     } catch (err) {
+      // Data terakhir tetap tampil; error tidak mengosongkan tabel.
       document.getElementById('msg').textContent =
-        'Gagal memuat data/screener.json (' + err.message + '). Jalankan scripts/screener.mjs dulu.';
+        'Gagal memuat data/screener.json (' + err.message + '). Data terakhir tetap ditampilkan.';
+    } finally {
+      loading = false;
     }
   }
 
@@ -174,7 +186,11 @@
   });
 
   load();
-  setInterval(load, 60000);
+  setInterval(load, REFRESH_MS);
+  // Saat tab kembali terlihat, langsung tarik sekali (bukan menumpuk timer saat tersembunyi).
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) load();
+  });
 </script>
 </body>
 </html>

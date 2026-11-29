@@ -1,4 +1,10 @@
 // XStarZG Instrument — screener mandiri, tanpa dependensi & tanpa API key.
+//
+// KUOTA: skrip ini tidak pernah memanggil /api/* milik project Pages (0 request).
+// Semua data dari feed publik Binance: 1x /api/v3/ticker/24hr + 1x /api/v3/klines
+// per instrumen. Per run: 1 + TOP_PAIRS(60) = 61 request ke Binance, 0 ke Cloudflare.
+// Per hari (cron 15 menit = 96 run): ±5.856 request ke Binance, 0 ke /api/*.
+// Loop per instrumen hanya ke feed publik (server-side, GitHub Actions) — bukan dari browser.
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
