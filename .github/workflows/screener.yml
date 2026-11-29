@@ -1,0 +1,38 @@
+name: XStarZG Instrument Screener
+
+on:
+  schedule:
+    - cron: '*/15 * * * *' # tiap 15 menit (minimal GitHub: 5 menit)
+  workflow_dispatch: # tombol "Run workflow" manual
+
+permissions:
+  contents: write
+
+concurrency:
+  group: instrument-screener
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Jalankan screener
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: node scripts/screener.mjs
+
+      - name: Simpan hasil ke repo
+        run: |
+          git config user.name "xstarzg-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data
+          git diff --staged --quiet || git commit -m "chore(data): screener $(date -u +%FT%TZ)"
+          git push
